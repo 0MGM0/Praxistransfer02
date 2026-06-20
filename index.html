@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>🏠 Smart Light Control</title>
+    <meta name="description"
+          content="A modern web interface to control your smart lights with ease. Toggle, adjust brightness, and manage guest access all in one place."/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6C5CE7;
+            --primary-light: #A29BFE;
+            --primary-dark: #5537ae;
+            --secondary: #3c71bc;
+            --secondary-light: #93C5FD;
+            --secondary-dark: #3B82F6;
+            --bg-light: #F8F9FA;
+            --bg-dark: #0D1117;
+            --card-light: #FFFFFF;
+            --card-dark: #1C1F26;
+            --text-light: #1F2937;
+            --text-dark: #E8EAED;
+            --border-light: #E5E7EB;
+            --border-dark: #30363D;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #f63b3b;
+        }
+
+        body {
+            --bg: var(--bg-light);
+            --card: var(--card-light);
+            --text: var(--text-light);
+            --border: var(--border-light);
+        }
+
+        body.dark {
+            --bg: var(--bg-dark);
+            --card: var(--card-dark);
+            --text: var(--text-dark);
+            --border: var(--border-dark);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        #status {
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.65rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(108, 92, 231, 0.3);
+        }
+
+        button:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108, 92, 231, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .room-card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .room-card:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            border-color: var(--primary);
+            transform: translateY(-4px);
+        }
+
+        .room-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-light));
+        }
+
+        .room-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+
+        .room-title {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+        }
+
+        .room-title h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            animation: pulse 2s infinite;
+            flex-shrink: 0;
+        }
+
+        .status-indicator.on {
+            background-color: var(--success);
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+        }
+
+        .status-indicator.off {
+            background-color: #EF4444;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .admin-controls-inline {
+            display: none;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background-color: rgba(108, 92, 231, 0.08);
+            border-radius: 8px;
+            border: 1px solid rgba(108, 92, 231, 0.2);
+        }
+
+        .admin-controls-inline.show {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .admin-controls-inline label {
+            flex: 1;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 0;
+            cursor: pointer;
+            color: var(--primary);
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-flex;
+            width: 50px;
+            height: 28px;
+            background-color: var(--border);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            border: none;
+            padding: 2px;
+            align-items: center;
+        }
+
+        .toggle-switch.active {
+            background-color: var(--success);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            display: block;
+            width: 24px;
+            height: 24px;
+            background-color: var(--bg-light);
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(22px);
+        }
+
+        .room-controls {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .room-controls button {
+            flex: 1;
+            min-width: 120px;
+            padding: 0.6rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .brightness-control {
+            margin-bottom: 1.25rem;
+        }
+
+        .brightness-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            display: block;
+            color: var(--primary);
+        }
+
+        .brightness-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .brightness-buttons button {
+            flex: 1;
+            min-width: 70px;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.8rem;
+            background-color: var(--secondary-light);
+            color: white;
+        }
+
+        body.dark .brightness-buttons button {
+            background-color: var(--secondary-light);
+        }
+
+        .brightness-buttons button.active {
+            background-color: var(--secondary-dark);
+            color: white;
+        }
+
+        body.dark .brightness-buttons button.active {
+            background-color: var(--secondary-dark);
+        }
+
+        .lights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: rgba(108, 92, 231, 0.03);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .collapsible, .collapsible:hover {
+            background-color: var(--primary);
+            color: white;
+            cursor: pointer;
+            width: 100%;
+            border: none;
+            text-align: left;
+            outline: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .collapsible.active, .collapsible:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .collapsible:after {
+            content: '+';
+            text-align: left;
+            outline: none;
+            font-size: 1.15rem;
+            font-weight: 600;
+            float: right;
+            margin-left: 5px;
+        }
+
+        .collapsible.active:after {
+            content: "-";
+            text-align: left;
+            outline: none;
+            font-size: 1.15rem;
+            font-weight: 600;
+            float: right;
+            margin-left: 5px;
+        }
+
+        .content-wrapper {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        /* When the JS sets a height, we also make it visible */
+        .content-wrapper[style*="max-height"] {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .light-item-inline {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 5px;
+        }
+
+        .light-item-inline:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px rgba(108, 92, 231, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .light-name {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .light-button {
+            width: 100%;
+            padding: 0.6rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: var(--secondary-light);
+            color: white;
+        }
+
+        body.dark .light-button {
+            background-color: var(--secondary-dark);
+        }
+
+        .light-button.on {
+            background-color: var(--success);
+        }
+
+        body.dark .light-button.on {
+            background-color: var(--success);
+        }
+
+        .light-button:hover {
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            .rooms-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .brightness-buttons {
+                gap: 0.25rem;
+            }
+
+            .brightness-buttons button {
+                min-width: 60px;
+            }
+        }
+    </style>
+</head>
+<body class="dark">
+<header>
+    <h1>🏠 Smart Light Control</h1>
+    <div class="header-right">
+        <div id="status">Loading...</div>
+        <button id="theme-toggle">🌙 Dark Mode</button>
+    </div>
+</header>
+
+<div class="container">
+    <div id="rooms" class="rooms-grid"></div>
+</div>
+
+<script>
+    let manualDark = true;
+    let userConfig = null;
+    let adminRoomStates = {};
+    let lastRoomsData = null; // Cache last rooms data to avoid unnecessary re-renders
+    let pollInterval = null;
+    let lastStateFingerprint = null; // Relevant for early return in loadRooms if no changes detected
+    let expandedRooms = new Set(); // Global variable to track which rooms are expanded
+
+
+    // Theme toggle
+    document.getElementById('theme-toggle').addEventListener('click', toggleDarkMode);
+
+    // Set dark mode as default
+    document.body.classList.add("dark");
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    if (savedTheme === 'light') {
+        toggleDarkMode();
+    }
+
+    // Collapsible lights for rooms
+    // Attach the listener to the document or a static parent container (dynamically)
+    document.addEventListener("click", function (e) {
+        const btn = e.target.closest(".collapsible");
+
+        // Exit if the click was not on or inside a collapsible button
+        if (!btn) return;
+
+        // Toggle the visual state, get content of button and get roomId
+        btn.classList.toggle("active");
+        const content = btn.nextElementSibling;
+        const roomId = btn.getAttribute('data-room-id');
+
+        // Update the persistence Set based on the NEW state and handle animation height
+        if (btn.classList.contains("active")) {
+            expandedRooms.add(roomId);
+            content.style.maxHeight = content.scrollHeight + "px";
+        } else {
+            expandedRooms.delete(roomId);
+            content.style.maxHeight = null;
+        }
+
+        // UI refresh
+        loadRooms()
+    });
+
+    async function loadRooms() {
+        try {
+            // Fetch user config once
+            if (!userConfig) {
+                const configRes = await fetch("/api/config");
+                if (!configRes.ok) throw new Error(`Config error: ${configRes.status}`);
+                userConfig = await configRes.json();
+                // Show user role as status on the top
+                document.getElementById('status').innerText = `👤 ${userConfig.role.toUpperCase()}`;
+
+                // Load admin data if user is admin
+                if (userConfig.role === 'admin') {
+                    await loadAdminData();
+                }
+            }
+
+            // Fetch all rooms from bridge with server-side cache
+            const roomsRes = await fetch("/rooms");
+            const data = await roomsRes.json();
+
+            // Create a unique "fingerprint" of the current UI + Data state
+            const currentStateFingerprint = JSON.stringify({
+                data: data,
+                expandedItems: Array.from(expandedRooms), // Tracks items
+                adminStates: typeof adminRoomStates !== 'undefined' ? adminRoomStates : null // Tracks admin toggles if user is admin
+            });
+            // Debugging: console.log(currentStateFingerprint);
+
+            // Compare fingerprints containing changes to data and to UI-toggle of collapsible lights for each room
+            if (currentStateFingerprint === lastStateFingerprint) {
+                return;
+            }
+            lastStateFingerprint = currentStateFingerprint;
+            lastRoomsData = JSON.parse(JSON.stringify(data));
+
+            const container = document.getElementById("rooms");
+            const fragment = document.createDocumentFragment();
+
+            data.forEach(room => {
+                const div = document.createElement("div");
+                div.className = "room-card";
+
+                // Status indicators
+                const anyOn = room.lights.some(light => light.on);
+                const isExpanded = expandedRooms.has(String(room.id));
+                const statusClass = anyOn ? 'on' : 'off';
+
+                // Brightness
+                const validLights = room.lights.filter(l => l.bri !== null && l.bri !== undefined && l.type !== 'On/Off plug-in unit');
+                const avg = validLights.length > 0 ? Math.round(validLights.reduce((s, l) => s + l.bri, 0) / validLights.length) : 0;
+                // Preset brightness values and their labels
+
+                console.log(validLights);
+                const presets = [
+                    {value: 64, label: '25%'},
+                    {value: 127, label: '50%'},
+                    {value: 191, label: '75%'},
+                    {value: 254, label: '100%'}
+                ];
+                // Find the preset closest to avg
+                const closest = presets.reduce((prev, curr) => Math.abs(curr.value - avg) < Math.abs(prev.value - avg) ? curr : prev, presets[0]);
+
+                // Admin controls
+                let adminControlsHtml = '';
+                if (userConfig.role === 'admin') {
+                    const isAllowed = adminRoomStates[room.internalName] !== undefined ? adminRoomStates[room.internalName] : false;
+                    adminControlsHtml = `
+                        <div class="admin-controls-inline show">
+                            <label>Guest Access</label>
+                            <button class="toggle-switch ${isAllowed ? 'active' : ''}"
+                                    onclick="toggleGuestAccess('${room.internalName}', this)"
+                                    title="Toggle guest access for this room">
+                            </button>
+                        </div>
+                    `;
+                }
+
+                // Show brightness control only if any light is active & light is valid (has adjustable brightness)
+                let brightnessHtml = '';
+                if (validLights.length > 0 && anyOn) {
+                    brightnessHtml = `
+                        <div class="brightness-control">
+                            <label class="brightness-label">✨ Brightness</label>
+                            <div class="brightness-buttons">
+                                ${presets.map(preset => `
+                                    <button onclick="setRoomBrightness('${room.id}', ${preset.value})"
+                                        class="${closest.value === preset.value ? 'active' : ''}">
+                                        ${preset.label}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                div.innerHTML = `
+                    <div class="room-header">
+                        <div class="room-title">
+                            <span class="status-indicator ${statusClass}"></span>
+                            <h2>${room.name}</h2>
+                        </div>
+                    </div>
+
+                    ${adminControlsHtml}
+
+                    <div class="room-controls">
+                        <button class="room-toggle" onclick="toggleRoom('${room.id}')">🔌 Toggle</button>
+                    </div>
+
+                    ${brightnessHtml}
+
+                    <button type="button" class="collapsible ${isExpanded ? 'active' : ''}" data-room-id="${room.id}">💡 Show all Lights </button>
+                    <div class="content-wrapper" style="${isExpanded ? 'max-height: 1000px; opacity: 1; margin-top: 10px;' : 'max-height: 0; opacity: 0;'}">
+                        <div class="lights-grid">
+                            ${room.lights.map(light => `
+                                <div class="light-item-inline">
+                                    <div class="light-name">${light.name}</div>
+                                    <button class="light-button ${light.on ? 'on' : ''}"
+                                            onclick="toggleLight('${light.id}', ${!light.on}, this)">
+                                        ${light.on ? '✓ ON' : '○ OFF'}
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                fragment.appendChild(div);
+            });
+
+            // Update the DOM once for fewer reflows of the page
+            container.innerHTML = '';
+            container.appendChild(fragment);
+
+        } catch (err) {
+            document.getElementById('status').innerText = 'Error: ' + err.message;
+        }
+    }
+
+    function toggleDarkMode() {
+        manualDark = !manualDark;
+        document.body.classList.remove(manualDark ? 'light' : 'dark');
+        document.body.classList.add(manualDark ? 'dark' : 'light');
+        document.getElementById('theme-toggle').innerText = manualDark ? '🌙 Dark Mode' : '☀️ Light Mode';
+        localStorage.setItem('theme', manualDark ? 'dark' : 'light');
+    }
+
+    async function loadAdminData() {
+        try {
+            const adminRes = await fetch("/api/admin/guest-permissions");
+            if (!adminRes.ok) throw new Error(`Admin endpoint error: ${adminRes.status}`);
+            const adminData = await adminRes.json();
+
+            // Build a map of room names to their allowed status
+            // Debugging: console.log(adminData);
+            adminData.rooms.forEach(room => {
+                adminRoomStates[room.internalName] = room.isAllowedForGuest;
+            });
+            // Debugging: console.log(adminRoomStates)
+        } catch (err) {
+            console.error("Error loading admin data:", err.message);
+        }
+    }
+
+    function toggleGuestAccess(roomName, button) {
+        const currentState = button.classList.contains('active');
+        const newState = !currentState;
+
+        // Debugging: console.log("Toggle Guest Access 1");
+
+        button.classList.toggle('active', newState);
+        adminRoomStates[roomName] = newState;
+
+        // Save to server
+        saveGuestPermissions();
+    }
+
+    async function saveGuestPermissions() {
+        try {
+            const allowedRooms = Object.keys(adminRoomStates).filter(room => adminRoomStates[room]);
+
+            // Debugging: console.log("Getting allowedRooms 2");
+
+            const saveRes = await fetch("/api/admin/guest-permissions", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({allowedRooms})
+            });
+
+            // Debugging: console.log("Posting allowed Rooms 3");
+
+            if (!saveRes.ok) {
+                const error = await saveRes.json();
+                console.error(`Error: ${error.error}`);
+            }
+
+            // Debugging: console.log("Guest permissions updated");
+        } catch (err) {
+            console.error(`Error saving permissions: ${err.message}`);
+        }
+    }
+
+    function toggleLight(id, state, buttonElement) {
+        fetch(`/light/${id}/on`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({on: state})
+        }).then(() => {
+            buttonElement.classList.toggle('on', state);
+            buttonElement.innerText = state ? '✓ ON' : '○ OFF';
+            // Set timeout before reloading to show visual feedback
+            setTimeout(loadRooms, 500);
+        });
+    }
+
+    function toggleRoom(roomId) {
+        fetch(`/room/${roomId}/toggle`, {method: "POST"})
+            .then(() => setTimeout(loadRooms, 500));
+    }
+
+    function setRoomBrightness(roomId, bri) {
+        fetch(`/room/${roomId}/brightness`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({bri})
+        }).then(() => setTimeout(loadRooms, 500));
+    }
+
+    function startPolling() {
+        loadRooms(); // Initial load
+        // Poll every 5 seconds instead of 3 (reduced polling frequency)
+        pollInterval = setInterval(loadRooms, 5000);
+    }
+
+    startPolling();
+</script>
+</body>
+</html>

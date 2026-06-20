@@ -1,0 +1,15 @@
+{
+  "name": "secure-hue-gateway",
+  "version": "1.0.0",
+  "description": "IP-based privilege escalation for Smart Home control",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "axios": "^1.6.0"
+  }
+}
+
+

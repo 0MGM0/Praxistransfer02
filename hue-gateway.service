@@ -1,0 +1,21 @@
+[Unit]
+Description=SHG-Lights WebApp
+After=network.target
+
+[Service]
+Type=simple
+User=local_user
+Group=local_user
+WorkingDirectory=/var/hue_node_app/secure_hue_webapp
+
+ExecStartPre=/usr/bin/bash -c '/usr/bin/fuser -k 8080/tcp || true'
+ExecStart=/usr/bin/node /var/hue_node_app/secure_hue_webapp/server.js
+
+Restart=on-failure
+StandardOutput=append:/var/log/hue-app.log
+StandardError=append:/var/log/hue-app.log
+
+[Install]
+WantedBy=multi-user.target
+
+

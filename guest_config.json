@@ -1,0 +1,22 @@
+{
+  "role": "guest",
+  "username": "XXX",
+  "bridgeIp": "XXX.XXX.XXX.XXX",
+  "allowedRooms": [
+    "Wohnzimmerlicht",
+    "FLUR-Unten",
+    "Küche",
+    "Flur-Oben",
+    "Schlafzimmer",
+    "Esszimmerlicht"
+  ],
+  "roomAliases": {
+    "Wohnzimmerlicht": "Wohnzimmer",
+    "Esszimmerlicht": "Esszimmer",
+    "Küche": "Küche",
+    "FLUR-Unten": "Unterer Flur",
+    "Flur-Oben": "Oberer Flur",
+    "Büro Tim": "Tim's Büro"
+  }
+}
+

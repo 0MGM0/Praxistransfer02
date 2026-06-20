@@ -1,0 +1,28 @@
+{
+  "role": "admin",
+  "username": "XXX",
+  "bridgeIp": "XXX.XXX.XXX.XXX",
+  "allowedRooms": [
+    "Wohnzimmerlicht",
+    "Esszimmerlicht",
+    "Küche",
+    "FLUR-Unten",
+    "Flur-Oben",
+    "Büro Tim",
+    "Büro Marcel",
+    "Schlafzimmer",
+    "Weihnachten"
+  ],
+  "roomAliases": {
+    "Wohnzimmerlicht": "Wohnzimmer",
+    "Esszimmerlicht": "Esszimmer",
+    "Küche": "Küche",
+    "FLUR-Unten": "Unterer Flur",
+    "Flur-Oben": "Oberer Flur",
+    "Büro Tim": "Tim's Büro",
+    "Büro Marcel": "Marcel's Büro",
+    "Schlafzimmer": "Schlafzimmer",
+    "Weihnachten": "Weihnachten"
+  }
+}
+
